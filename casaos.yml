@@ -1,0 +1,26 @@
+name: fuelscan
+services:
+  fuelscan:
+    image: fuelscan:local
+    container_name: fuelscan
+    restart: unless-stopped
+    ports:
+      - "192.168.1.128:8088:8000"
+    volumes:
+      - /DATA/AppData/fuelscan/config:/config:ro
+      - /DATA/AppData/fuelscan/data:/data
+    labels:
+      icon: http://192.168.1.128:8088/static/icon.png
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
+x-casaos:
+  main: fuelscan
+  icon: http://192.168.1.128:8088/static/icon.png
+  scheme: http
+  index: /
+  port_map: "8088"
+  title:
+    en_us: FuelScan
+    de_de: FuelScan
