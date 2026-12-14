@@ -1,0 +1,12 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/static/icon.png"><link rel="apple-touch-icon" href="/static/icon.png"><title>Tachotest · FuelScan</title>
+<style>body{background:#f1f5f4;color:#142e33;font:17px/1.6 system-ui;padding:20px}main{max-width:480px;margin:auto;background:white;border-radius:20px;padding:24px}a{color:#007563}small{color:#526869}</style>
+<main><a href="/"><img src="/static/icon.png" width="36" style="vertical-align:middle;border-radius:8px" alt=""> ← FuelScan</a><h1>Tachotest</h1>
+<small>Bildvergleich</small><h2>{{car or "Keine eindeutige Ähnlichkeit"}}</h2>
+<small>Kilometerstand aus dem Bild</small><h2>{{km ~ ' km' if km else 'Nicht sicher lesbar'}}</h2>
+{% if ref and ref.live %}
+<p>Letzte Tankfüllung am {{ref.date}}<br><strong>{{ref.km}} km</strong></p>
+{% if delta is not none %}<p>Differenz {{'%+d'|format(delta)}} km · {{'plausibel' if 0 < delta <= limit else 'bitte prüfen'}}</p>{% endif %}
+{% elif ref %}<p>Kein Live-Abgleich verfügbar. Nur Konfigurationswert.</p>{% endif %}
+<p>Das Foto wurde nicht gespeichert. Es wurde kein Tankvorgang angelegt.</p>
+<a href="/">Weiteres Foto testen →</a></main></html>

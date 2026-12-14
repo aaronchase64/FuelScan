@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/static/icon.png"><link rel="apple-touch-icon" href="/static/icon.png"><title>FuelScan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#142e33;font:16px/1.5 system-ui}main,nav{max-width:780px;margin:auto;padding:20px}header{background:#102e34;color:white}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}nav a{font-size:23px;color:white;font-weight:800;letter-spacing:-1px}nav span{font-size:13px;color:#a6e3d4}a{color:#016959;text-decoration:none}b{color:#68e0bc}section{background:white;border:1px solid #dbe5e2;border-radius:20px;padding:clamp(16px,4vw,30px);margin:16px 0}h1,h2,p{margin:0 0 14px}h1{font-size:26px;letter-spacing:-.7px}h2{font-size:18px}p,small{color:#526869}small{display:block;font-weight:400}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}label{font-weight:600;font-size:14px}input,select,button,.btn{font:inherit;font-size:16px;padding:12px;border:1px solid #bed2cf;border-radius:11px;background:white;color:inherit;max-width:100%}input:not([type=checkbox]),select{display:block;width:100%;margin-top:5px}button,.btn{cursor:pointer;font-weight:650}button:hover,.btn:hover{filter:brightness(.94)}.primary{background:#007563;color:white;width:100%;margin:16px 0;border:none}.upload{background:#f5faf9;border:1.5px dashed #85b7ad;padding:21px 10px;text-align:center;border-radius:16px}.upload label{display:block;font-size:18px}.upload svg{color:#007563;margin:6px auto 12px;display:block}.upload input{position:absolute;opacity:0;width:1px!important;height:1px;padding:0}.upload .btn{display:block;margin:12px auto 4px;font-size:14px;cursor:pointer;color:#006855}.upload .link{cursor:pointer;color:#006855;font-size:14px;padding:7px}.upload:focus-within{outline:2px solid teal}img{width:100%;height:160px;object-fit:contain;background:#eef3f1;border-radius:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}.alert{background:#fff1d2;color:#764d11;padding:12px 16px;border-radius:12px;font-size:14px}.list{padding:14px 0;border-top:1px solid #e1ece9}.danger{color:#963e34;border:0}summary{cursor:pointer;margin:14px 0} @media(max-width:520px){main{padding:10px}.grid{gap:9px}.upload{padding:14px 5px}.upload .btn{padding:10px 3px}.upload label{font-size:16px}nav{padding:15px}.row button{font-size:14px}}
+</style></head><body>
+<header><nav><a href="/"><img src="/static/icon.png" style="width:38px;height:38px;vertical-align:middle;margin-right:8px;border-radius:9px" alt="">Fuel<b>Scan</b></a><span>● {{'Automatik' if auto else 'Manuelle Freigabe'}}</span></nav></header>
+<main>
+{% if not ready %}<div class="alert">Testmodus · Fotos werden lokal verarbeitet. Für den Versand bitte Adresse, API-Schlüssel und Fahrzeug-IDs in config/config.yaml eintragen.</div>{% endif %}
+<section>
+{% if not item %}
+<h1>Tankvorgang erfassen</h1><p>Beleg vollständig aufnehmen und den Gesamtkilometerstand möglichst nah fotografieren.</p>
+<form action="/scan" method="post" enctype="multipart/form-data" id="scan">
+<div class="grid">
+{% for key,name,tip in [('receipt','Tankbeleg','Für Tankvorgänge'),('dash','Tacho','Optional')] %}
+<div class="upload">
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+{% if key=='receipt' %}<path d="M8 4h24v32l-6-4-6 4-6-4-6 4zM14 12h12m-12 6h12m-12 6h6"/>{% else %}<path d="M5 30a17 17 0 1 1 30 0H5zM20 24l9-10M9 21h2m9-12v3"/><circle cx="20" cy="24" r="2"/>{% endif %}</svg>
+<label>{{name}}</label><small>{{tip}}</small>
+<img hidden alt="Vorschau">
+<label class="btn">Fotografieren<input type="file" accept="image/*" capture="environment" data-key="{{key}}"></label>
+<label class="link">Foto wählen<input type="file" name="{{key}}" accept="image/jpeg,image/png,image/webp" ></label>
+</div>{% endfor %}
+</div>
+<small>Nur Tachofoto ausgewählt? Dann wird die Erkennung ohne Speichern getestet.<br>JPEG, PNG oder WebP · zusammen bis 31 MB</small>
+<button class="primary">{{'Erkennen und bei eindeutigen Daten senden' if auto else 'Fotos auswerten'}}</button>
+</form>
+<script>
+const scan=document.querySelector('#scan');
+for(const input of scan.querySelectorAll('input'))input.onchange=()=>{
+ const box=input.closest('.upload'), file=box.querySelector('[name]'), img=box.querySelector('img');
+ if(input.dataset.key)file.files=input.files;
+ img.hidden=!file.files.length;
+ if(!img.hidden){img.src=URL.createObjectURL(file.files[0]);box.querySelector('svg').style.display='none'}
+};
+scan.onsubmit=()=>{if(!scan.elements.receipt.files.length && !scan.elements.dash.files.length){alert('Bitte mindestens ein Foto wählen.');return false}let b=scan.querySelector('button');b.disabled=true;b.textContent='Fotos werden ausgewertet …'};
+window.onpageshow=event=>{if(event.persisted)location.reload()};
+</script>
+{% elif item.status=='sent' %}
+<h1>In LubeLogger gespeichert</h1>
+<p>{{cars[f.vehicle].name if f.vehicle in cars else f.vehicle}} · {{f.date}} · {{f.km}} km<br>{{f.liters}} l {{f.fuel}} · {{f.price}} €<br>{{'Vollbetankung' if f.full=='true' else 'Teilbetankung'}}{% if f.station %} · {{f.station}}{% endif %}</p><a href="/">Weiteren Tankvorgang erfassen →</a>
+{% elif item.status=='sending' %}Versand läuft … <a href="/{{item.id}}">Status prüfen</a>
+{% else %}
+<div class="row"><h1>Eintrag prüfen</h1><a href="/">+ Neu</a></div>
+<p class="alert">{{item.note}}</p>
+<div class="grid">{% for k in ['receipt','dash'] if k=='receipt' or item.has_dash %}<a href="/{{item.id}}/{{k}}" target="_blank"><img src="/{{item.id}}/{{k}}" alt="Foto vergrößern"></a>{% endfor %}</div>
+<form method="post">
+<input type="hidden" name="revision" value="{{item.revision}}">
+<div class="grid">
+<label>Fahrzeug<select name="vehicle" required><option value="">Bitte wählen</option>{% for id,v in cars.items() %}<option value="{{id}}" {{'selected' if f.vehicle==id}}>{{v.name}}</option>{% endfor %}</select></label>
+<label>Kraftstoff<select name="fuel" required><option value="">Bitte wählen</option>{% for fuel in ['Benzin','Diesel'] %}<option {{'selected' if f.fuel==fuel}}>{{fuel}}</option>{% endfor %}</select></label>
+<label>Datum<input type="date" name="date" value="{{f.date}}" required></label>
+<label>Tachostand (km)<input inputmode="numeric" name="km" value="{{f.km}}" required></label>
+<label>Menge (l)<input inputmode="decimal" name="liters" value="{{f.liters}}" required></label>
+<label>Gesamtpreis (€)<input inputmode="decimal" name="price" value="{{f.price}}" required></label>
+</div>
+<p id="mileage" role="status"></p>
+<script>
+{
+ const vehicle=document.querySelector('[name="vehicle"]'), km=document.querySelector('[name="km"]'),
+       day=document.querySelector('[name="date"]'), hint=document.getElementById('mileage');
+ const refs={ {% for k,r in cars.items() %}{{k|tojson}}:{km:{{r.km|tojson}},live:{{r.live|tojson}},date:{{r.get("date")|tojson}}},{% endfor %} };
+ function compare(){
+   const r=refs[vehicle.value];
+   hint.className='';
+   if(!r){hint.textContent='Für den Kilometervergleich Fahrzeug wählen.';return}
+   if(!r.live){hint.textContent='Keine Tankdaten verfügbar. Richtwert aus der Konfiguration ca. '+r.km+' km.';return}
+   hint.textContent='Letzte Tankfüllung am '+r.date.split('-').reverse().join('.')+' bei '+r.km.toLocaleString('de-AT')+' km.';
+   if(!km.value || !/^\d+$/.test(km.value))return;
+   const d=Number(km.value)-r.km;
+   hint.textContent+=' Differenz '+(d>=0?'+':'')+d.toLocaleString('de-AT')+' km.';
+   if(d<=0 || d>{{limit}} || (day.value && day.value<r.date)){
+     hint.className='alert';hint.textContent+=' Bitte Datum und Kilometerstand prüfen.';
+   }
+ }
+ [vehicle,km,day].forEach(el=>el.addEventListener('input',compare));compare();
+}
+</script>
+{% if f.review_km %}<p class="alert"><label><input type="checkbox" name="override"> Ich habe Datum und Kilometerstand geprüft und möchte trotz Warnung senden.</label></p>{% endif %}
+<label>Tankstelle · optionaler LubeLogger-Tag
+<input name="station" list="stations" maxlength="40" value="{{f.station}}" placeholder="Ergänzen oder leer lassen"></label>
+<datalist id="stations">{% for brand in stations %}<option value="{{brand}}"></option>{% endfor %}</datalist>
+<p><small>Leerzeichen werden im Tag durch Bindestriche ersetzt.</small></p>
+<label><input type="checkbox" name="full" {{'checked' if f.full=='true'}}> Vollbetankung</label>
+<small>Für eine Teilbetankung das Häkchen entfernen.</small>
+<details><summary>OCR-Text anzeigen</summary><pre>{{item.raw}}</pre></details>
+{% if ready %}<button class="primary" name="action" value="send">Bestätigen und an LubeLogger senden</button>{% endif %}
+<div class="row"><button name="action" value="draft" formnovalidate>Entwurf speichern</button><button class="danger" name="action" value="delete" formnovalidate onclick="return confirm('Entwurf und Fotos löschen?')">Verwerfen</button></div>
+</form>
+{% endif %}
+</section>
+<section><details><summary>Fahrzeuge &amp; Einrichtung</summary>{% for v in cars.values() %}<p>{{v.name}} · {{v.fuels|join(", ")}} · {{v.km}} km · {{'Letzte Tankfüllung am ' ~ v.date if v.live else 'Konfiguration · kein Live-Wert'}}<br><small>LubeLogger-ID {{v.id or "noch offen"}}</small></p>{% endfor %}<small>Änderungen in config/config.yaml speichern und FuelScan neu starten.</small></details></section><section><h2>Offene Einträge · {{rows|length}}</h2>
+{% for id,r in rows %}<a class="row list" href="/{{id}}"><span>#{{id}} · {{cars[r.vehicle].name if r.vehicle in cars else 'Fahrzeug offen'}}<small>{{r.date or 'Datum offen'}} · {{r.liters or '–'}} l</small></span>Prüfen →</a>{% else %}<small>Keine Einträge zur Prüfung.</small>{% endfor %}</section>
+</main></body></html>

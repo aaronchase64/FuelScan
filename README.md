@@ -4,7 +4,9 @@ Lokale Web-App für Tankbelege und digitale Kilometeranzeigen. Ein Container mit
 
 ## Heimserver
 
-1. Projektordner ohne lokale Testdaten auf den Docker-Server kopieren. In config/config.yaml die LubeLogger-Basisadresse ohne /api eintragen. Der Name lubelogger funktioniert nur bei gemeinsamem Docker-Netz. Alternativ die vom Container erreichbare LAN-Adresse mit Port verwenden.
+Für CasaOS zuerst `docker build -t fuelscan:local .` ausführen und in `casaos.yml` die Beispiel-IP 192.168.1.123 ersetzen. Konfiguration und Daten liegen dort unter `/DATA/AppData/fuelscan/`. Für normales Docker Compose gelten die folgenden Schritte.
+
+1. Projektordner ohne lokale Testdaten auf den Docker-Server kopieren. Zuerst `config/config.example.yaml` als `config/config.yaml` kopieren. In config/config.yaml die LubeLogger-Basisadresse ohne /api eintragen. Der Name lubelogger funktioniert nur bei gemeinsamem Docker-Netz. Alternativ die vom Container erreichbare LAN-Adresse mit Port verwenden.
 2. Unter /api in der eigenen LubeLogger-Installation die Fahrzeug-IDs über GET /api/vehicles nachsehen. Bei jedem Fahrzeug id: null durch id: 123 mit der tatsächlichen positiven Zahl ersetzen. Die drei IDs müssen verschieden sein. key bleibt unverändert. Ohne vollständige Einrichtung bleibt der Versand gesperrt. Einen API-Schlüssel mit Editor-Rechten verwenden. Die Datei geheim halten.
 3. decimal passend zur LubeLogger-Serverkultur setzen, für Österreich normalerweise ',' und für US-Englisch '.'. LubeLogger muss Kilometer, Liter und Gesamtpreis verwenden. Erst einen echten Vorgang manuell übertragen und dort Datum, Menge, Tachostand und Gesamtpreis kontrollieren. Falsche Dezimaltrennzeichen können Beträge vervielfachen.
 4. Für Heimnetz-Zugriff eine .env im Projektordner mit BIND_IP=192.168.1.123 anlegen und die Beispieladresse durch die LAN-IP des Docker-Hosts ersetzen. Ohne .env ist nur der Docker-Host über 127.0.0.1 erreichbar. Die App hat keine Anmeldung. Nur für vertrauenswürdige Geräte freigeben, per Firewall einschränken und keine Portweiterleitung einrichten. Für geschützte Übertragung HTTPS verwenden.
@@ -32,3 +34,7 @@ Der Test nutzt die Beispielkonfiguration, isolierte Daten, generierte Fotos und 
 ## Tankstelle und Vollbetankung
 
 FuelScan sucht in den ersten zwölf nicht leeren Belegzeilen nach bekannten Marken. Bei mehreren Treffern oder unbekannter Marke bleibt das Feld leer. Vor dem Senden kann die Tankstelle ergänzt, geändert oder entfernt werden. Die App sendet sie als einen LubeLogger-Tag und ersetzt Leerzeichen durch Bindestriche. Die Checkbox Vollbetankung steuert IsFillToFull. Die Voreinstellung kommt aus full_tank.
+
+## Kilometervergleich
+
+Beim Öffnen und Scannen liest FuelScan die letzte Tankfüllung je Fahrzeug aus LubeLogger. Am selben Tag gilt der höchste Kilometerstand. Für die Erkennung gelten 1 bis 1500 km seit der letzten Tankfüllung. Optional max_trip_km auf oberster Ebene der config/config.yaml einstellen und FuelScan neu starten. km_tolerance gilt nur für die groben Ersatzwerte bei fehlender Historie. Unmittelbar vor dem Versand fragt FuelScan das gewählte Auto erneut ab. Bei fehlender Historie, älterem Datum oder auffälligem Kilometerstand bleibt der Entwurf offen. Nach manueller Prüfung kann man die Warnung bestätigen.

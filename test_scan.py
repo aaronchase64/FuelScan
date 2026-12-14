@@ -31,6 +31,7 @@ def photo(text):
 
 
 main.app.testing = True
+main.history.latest = lambda api, car: {"date":"2025-10-10","km":192876 if car["key"]=="v" else car["km"]}
 client = main.app.test_client()
 def post(url, **data):
     return client.post(url, data=data, headers={"Origin": "http://localhost"}, follow_redirects=True)
@@ -74,5 +75,3 @@ with patch("lubelogger.requests.post") as mock:
         post("/scan", receipt=photo("automatic"), dash=photo(dash))
     assert mock.call_count == 3
 print("OK")
-
-

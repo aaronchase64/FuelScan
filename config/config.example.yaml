@@ -1,0 +1,29 @@
+# Nach Änderungen: docker compose restart fuelscan
+lubelogger:
+  # Basisadresse inkl. http(s) und Port, ohne /api
+  url: ""                   # z.B. "http://192.168.1.20:8080"
+  api_key: ""               # Editor-Schlüssel
+  decimal: ","              # passend zur LubeLogger-Serverkultur
+auto_send: false            # erst nach manueller Prüfung aktivieren
+full_tank: true
+
+# key bleibt stabil. id durch die numerische LubeLogger-ID ersetzen.
+# km ist ein grober Vergleichswert, kein Ersatz für den Tachostand.
+km_tolerance: 15000
+max_trip_km: 1500
+vehicles:
+  - key: laguna
+    id: null
+    name: "Laguna"
+    fuels: [Benzin]
+    km: 240000
+  - key: iv
+    id: null
+    name: "Espace IV"
+    fuels: [Diesel]
+    km: 348000
+  - key: v
+    id: null
+    name: "Espace V"
+    fuels: [Diesel]
+    km: 192000

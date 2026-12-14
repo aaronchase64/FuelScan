@@ -3,3 +3,9 @@ config/config.yaml
 .env
 __pycache__/
 *.pyc
+
+*.db*
+*.jpg
+*.jpeg
+*.zip
+test1/
