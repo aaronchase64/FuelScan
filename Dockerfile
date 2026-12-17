@@ -1,6 +1,8 @@
-FROM debian:trixie-slim
-RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng tzdata ca-certificates python3-flask python3-pil python3-requests python3-yaml gunicorn && rm -rf /var/lib/apt/lists/*
+FROM python:3.11-slim
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng tzdata libgl1 libglib2.0-0 libgomp1 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 COPY app .
-ENV OMP_THREAD_LIMIT=1 TZ=Europe/Vienna
+ENV OMP_THREAD_LIMIT=1 OPENBLAS_NUM_THREADS=1 TZ=Europe/Vienna
 CMD ["gunicorn","--threads","4","--timeout","180","-b","0.0.0.0:8000","main:app"]

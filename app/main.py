@@ -134,8 +134,17 @@ def scan():
                         f["vehicle"] = profile
                 elif not f["km"]:
                     f["km"] = cropped()
+            if f.get("price_check"):
+                note = "Die Beträge auf dem Beleg weichen voneinander ab. Der Vorschlag stammt aus der Tankzeile. Bitte den Preis prüfen."
+            if not f["vehicle"] and f["km"] and not profile:
+                nearby = [k for k, v in refs.items() if v["live"]
+                          and abs(int(f["km"])-v["km"]) <= limit
+                          and (not f["fuel"] or f["fuel"] in v["fuels"])]
+                if len(nearby) == 1:
+                    f["vehicle"] = nearby[0]
+                    verified = False
             if verified and cfg["auto_send"] and ready:
-                check = analyze(ocr.read(receipt, 11), ocr.read(dash, 6))
+                check = analyze(ocr.classic(receipt, 11), ocr.classic(dash, 6))
                 verified = check == (f, True)
         except Exception:
             app.logger.exception("OCR")
@@ -162,7 +171,7 @@ def validate(f):
             return "Fahrzeug und Kraftstoff prüfen."
         if not re.fullmatch(r"[0-9]{1,7}", f["km"]) or int(f["km"]) < 1:
             return "Kilometerstand prüfen."
-        for k, digits in [("price", 2), ("liters", 3)]:
+        for k, digits in [("price", 2), ("liters", 4)]:
             if not re.fullmatch(r"\d{1,4}(\.\d{1," + str(digits) + "})?", f[k]) or float(f[k]) <= 0:
                 return "Liter und Gesamtpreis prüfen."
         if not .5 <= float(f["price"])/float(f["liters"]) <= 4 or float(f["liters"]) > 200:

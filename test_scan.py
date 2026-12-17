@@ -71,7 +71,7 @@ with patch("lubelogger.requests.post") as mock:
     with patch("ocr.read", side_effect=[sample, dash+"7", sample, dash+"7"]):
         post("/scan", receipt=photo("unclear"), dash=photo(dash))
     assert mock.call_count == 2
-    with patch("ocr.read", side_effect=[sample, "193280 km"]*2):
+    with patch("ocr.read", side_effect=[sample, "193280 km"]), patch("ocr.classic", side_effect=[sample, "193280 km"]):
         post("/scan", receipt=photo("automatic"), dash=photo(dash))
     assert mock.call_count == 3
 print("OK")
